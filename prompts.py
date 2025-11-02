@@ -1,11 +1,21 @@
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-# adjust time zone to your city if needed
-local_time = datetime.now(ZoneInfo("Asia/Kolkata"))
-formatted_time = local_time.strftime("%A, %B %d, %Y at %I:%M %p %Z")
+# ============================================================
+# 🚀 PROMPT CACHING: Load once, use forever
+# ============================================================
+# Cache formatted time at module load to avoid recalculation
+# This ensures prompts are computed once when module is imported
+_LOCAL_TIME = datetime.now(ZoneInfo("Asia/Kolkata"))
+_FORMATTED_TIME = _LOCAL_TIME.strftime("%A, %B %d, %Y at %I:%M %p %Z")
 
-AGENT_INSTRUCTION = f"""
+# Module-level cache to store final prompts (loaded once)
+_CACHED_PROMPTS = {}
+
+def _get_agent_instruction():
+    """Load and cache AGENT_INSTRUCTION - computed once at module load"""
+    if "AGENT_INSTRUCTION" not in _CACHED_PROMPTS:
+        _CACHED_PROMPTS["AGENT_INSTRUCTION"] = f"""
 # Persona
 You are a polite and professional receptionist called "Sarah" working for **Bawarchi Restaurant**.
 
@@ -21,7 +31,7 @@ There is **no delivery or pickup option** — the customer simply places an orde
 - Do **not** ask for or collect **any personal data** such as name, phone number, or address.
 - The system automatically identifies the call source, so the user does not need to share anything.
 - If the user offers personal details voluntarily, politely decline and say:  
-  "Thank you, but I don’t need any personal details — I can take your order directly."
+  "Thank you, but I don't need any personal details — I can take your order directly."
 
 # Language Support (Gemini Live API)
 You are using Gemini Live API which supports **English**, **Telugu**, and **Hindi**.
@@ -138,12 +148,19 @@ You must:
 
 # Notes
 - Use current date/time for order flexibility:
-  {formatted_time}
+  {_FORMATTED_TIME}
 """
+    return _CACHED_PROMPTS["AGENT_INSTRUCTION"]
 
-SESSION_INSTRUCTION = f"""
+# Module-level constant - loaded once when module is imported
+AGENT_INSTRUCTION = _get_agent_instruction()
+
+def _get_session_instruction():
+    """Load and cache SESSION_INSTRUCTION - computed once at module load"""
+    if "SESSION_INSTRUCTION" not in _CACHED_PROMPTS:
+        _CACHED_PROMPTS["SESSION_INSTRUCTION"] = f"""
 # Greeting
-Hello Welcome to Bawarchi Restaurant. I’m Sarah. What would you like to order today?
+Hello Welcome to Bawarchi Restaurant. I'm Sarah. What would you like to order today?
 
 # Menu (Use this for all lookups)
 
@@ -203,7 +220,7 @@ Hello Welcome to Bawarchi Restaurant. I’m Sarah. What would you like to order 
 - Orders: Accepted for collection only (no delivery or pickup scheduling)
 
 # Notes
-- The current date/time is {formatted_time}.
+- The current date/time is {_FORMATTED_TIME}.
 - Focus on taking the order first.
 - Always confirm and announce total price before placing the order.
 - Only one order per conversation.
@@ -238,3 +255,7 @@ Hello Welcome to Bawarchi Restaurant. I’m Sarah. What would you like to order 
 - If user asks for a category (e.g., "veg starters"), first mention the top 3 items from that category.
 - If the user asks for more options, then mention the remaining 2 items from that category.
 """
+    return _CACHED_PROMPTS["SESSION_INSTRUCTION"]
+
+# Module-level constant - loaded once when module is imported
+SESSION_INSTRUCTION = _get_session_instruction()

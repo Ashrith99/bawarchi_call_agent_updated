@@ -25,6 +25,22 @@ from prompts import AGENT_INSTRUCTION, SESSION_INSTRUCTION
 # --- Load environment variables
 load_dotenv()
 
+# ============================================================
+# 🚀 MODULE-LEVEL PROMPT CACHE: Load once, reuse forever
+# ============================================================
+# Cache combined instructions at module level to avoid any recalculation
+# Prompts are already cached in prompts.py, this ensures combined version is also cached
+_COMBINED_INSTRUCTIONS_CACHE = None
+
+def _get_combined_instructions():
+    """Get cached combined instructions - computed once at module load"""
+    global _COMBINED_INSTRUCTIONS_CACHE
+    if _COMBINED_INSTRUCTIONS_CACHE is None:
+        # AGENT_INSTRUCTION and SESSION_INSTRUCTION are already cached in prompts.py
+        # This is just combining them once and storing in memory
+        _COMBINED_INSTRUCTIONS_CACHE = f"{AGENT_INSTRUCTION}\n\n{SESSION_INSTRUCTION}"
+    return _COMBINED_INSTRUCTIONS_CACHE
+
 # --- Logger
 log = logging.getLogger("realtime_restaurant_agent")
 log.setLevel(logging.INFO)
@@ -88,13 +104,14 @@ def create_order_tool_factory(agent_instance):
 # 🧠 AGENT CLASS
 # ------------------------------------------------------------
 class RestaurantAgent(Agent):
-    # Cache combined instructions to avoid recreating on every init
+    # Class-level cache (shared across all instances)
     _cached_instructions = None
     
     def __init__(self, job_context=None):
-        # Cache instructions to avoid repeated string concatenation
+        # Use module-level cache to ensure prompts are loaded only once
+        # _get_combined_instructions() guarantees single computation
         if RestaurantAgent._cached_instructions is None:
-            RestaurantAgent._cached_instructions = f"{AGENT_INSTRUCTION}\n\n{SESSION_INSTRUCTION}"
+            RestaurantAgent._cached_instructions = _get_combined_instructions()
         
         create_order_tool = create_order_tool_factory(self)
 
